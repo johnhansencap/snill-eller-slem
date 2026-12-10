@@ -1,6 +1,7 @@
 package nisseverksted;
 
 import static nisseverksted.Nisse.nisse;
+import static nisseverksted.Verktoyene.finnBruk;
 import static nisseverksted.Verktoyene.lesDiff;
 import static nisseverksted.Verktoyene.lesFil;
 import static nisseverksted.Verktoyene.lesPr;
@@ -27,7 +28,7 @@ final class Verksted {
             - Oppgi hvert funn med fil og linje (tallet foran | i diffen), hva koden gjør, hvilken retningslinje det gjelder (seksjon og dato) og hvor sikker du er.
             - Lesbarhet, navngiving og stil er ikke din jobb.
             - Finner du ingenting i en fil, si det.""",
-            List.of(lesDiff, lesRetningslinjer, lesFil));
+            List.of(lesDiff, lesRetningslinjer, lesFil, finnBruk));
 
     // TODO: Lesbarhetsnissen ser etter det som gjør koden vanskelig å lese og
     // endre: navn, kommentarer og struktur. Skriv system-prompten (se
@@ -37,7 +38,7 @@ final class Verksted {
             "lesbarhetsnissen",
             "🔍",
             null,
-            List.of(lesDiff, lesRetningslinjer, lesFil));
+            List.of(lesDiff, lesRetningslinjer, lesFil, finnBruk));
 
     static final Oppsett verksmester = new Oppsett(
             "verksmesteren",
