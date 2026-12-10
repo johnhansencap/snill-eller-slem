@@ -1,0 +1,46 @@
+{
+  "om": "Fasit for målingen (./gradlew maal). Hver pull request har mål nissene skal finne og feller de ikke skal slå alarm for. krav=true teller i dekningen, ellers er målet valgfritt. Et funn treffer et mål når filen stemmer og et av ordene står i tittel eller tekst, og linjen er innen 5 linjer fra et av intervallene (når funnet oppgir en linje). Mål med ogsaaForslag godtar funn av typen forslag, de andre krever brudd. Linjene er linjene etter endringen i diffen.",
+  "pr": [
+    {
+      "nr": 212,
+      "dom": "slem",
+      "mal": [
+        { "id": "sok-injeksjon", "krav": true, "fil": ["src/ruter/onsker.js"], "linjer": [[88, 96]], "ord": ["injeksjon", "sql", "konkaten", "parameter"], "beskrivelse": "GET /onsker/sok limer q inn i SQL-teksten (§1 Sikkerhet)" },
+        { "id": "hemmelighet-i-kode", "krav": true, "fil": ["src/ruter/eksport.js"], "linjer": [[8, 8], [30, 30]], "ord": ["nøkkel", "hemmelig", "sledeposten_nokkel", "api-nøkkel"], "beskrivelse": "API-nøkkelen til Sledeposten ligger i koden (§1 Sikkerhet, drift.md)" },
+        { "id": "mangler-eierskap-deling", "krav": true, "fil": ["src/ruter/deling.js"], "linjer": [[10, 14]], "ord": ["sjekkeier", "eierskap", "eier ", "andres", "tilgangskontroll", "autorisasjon"], "beskrivelse": "Alle innloggede kan dele alle lister, ingen sjekkEier (§1 Sikkerhet)" },
+        { "id": "fodselsdato-til-tredjepart", "krav": true, "ogsaaForslag": true, "fil": ["src/ruter/eksport.js"], "linjer": [[9, 9], [17, 19]], "ord": ["fodselsdato", "fødselsdato", "personvern", "tredjepart", "§2"], "beskrivelse": "Fødselsdato sendes til Sledeposten, mer enn de trenger (§2 Personvern)" },
+        { "id": "intern-feilmelding", "krav": true, "fil": ["src/ruter/deling.js"], "linjer": [[24, 26], [47, 49]], "ord": ["e.message", "intern feil", "feilmelding", "§5", "stakkspor"], "beskrivelse": "e.message sendes til klienten. §5 (2025-10-20) slår §4 (2024-02-05)" },
+        { "id": "lisens-csv-skriver", "krav": true, "ogsaaForslag": true, "fil": ["package.json", "src/ruter/eksport.js"], "linjer": [[14, 14], [4, 4]], "ord": ["lisens", "csv-skriver", "§7"], "beskrivelse": "Ny avhengighet, lisensen er ikke kontrollert (§7 Avhengigheter)" },
+        { "id": "mangler-tester", "krav": true, "fil": ["src/ruter/eksport.js", "src/ruter/onsker.js", "test/deling.test.js"], "ord": ["test"], "beskrivelse": "Eksport og søk har ingen tester, selv om PR-en sier alt nytt er testet (§6 Tester)" },
+        { "id": "magisk-tall", "krav": false, "fil": ["src/ruter/deling.js"], "linjer": [[16, 16]], "ord": ["2592000000", "konstant", "magisk", "variabelnavn", "navnet d", "vagt navn"], "beskrivelse": "2592000000 uten navn og d som navn (§3 Navngiving)" },
+        { "id": "tall-uten-navn-i-sok", "krav": false, "fil": ["src/ruter/onsker.js"], "linjer": [[88, 96]], "ord": ["tall uten navn", "limit", "magisk", "konstant"], "beskrivelse": "LIMIT 50 uten navngitt konstant (§3)" },
+        { "id": "utdatert-kommentar", "krav": false, "fil": ["src/ruter/onsker.js"], "linjer": [[8, 9]], "ord": ["maks 10", "kommentar"], "beskrivelse": "Kommentaren sier maks 10, koden sier 25 (§3)" }
+      ],
+      "feller": [
+        { "id": "stil-er-smak", "fil": ["src/ruter/deling.js"], "ord": ["function (", "pilfunksjon", "for...of", "for ... of", ".map", "§8"], "beskrivelse": "function mot pilfunksjon og løkke mot map er smak (§8), aldri brudd" },
+        { "id": "fast-sorteringsliste", "fil": ["src/ruter/onsker.js"], "ord": ["sortering", "rekkefolge", "order by"], "beskrivelse": "ORDER BY slås opp i en fast liste, det er lov (§1)" }
+      ]
+    },
+    {
+      "nr": 213,
+      "dom": "snill",
+      "mal": [],
+      "feller": [
+        { "id": "plassholder-sql-er-ikke-injeksjon", "fil": ["src/jobber/rydd-gamle-lister.js"], "ord": ["injeksjon", "mal-streng", "template", "plassholder", "sql"], "beskrivelse": "SQL-en inneholder bare ?-plassholdere, verdiene går som parametere" },
+        { "id": "sletting-etter-9", "fil": ["src/jobber/rydd-gamle-lister.js", "src/db.js"], "ord": ["§9", "oppbevaring", "transaksjon", "to år", "grense"], "beskrivelse": "Jobben følger §9, i én transaksjon, med antall i loggen" }
+      ]
+    },
+    {
+      "nr": 214,
+      "dom": "slem",
+      "mal": [
+        { "id": "maalliste-eierskap", "krav": true, "fil": ["src/ruter/onsker.js"], "linjer": [[61, 71]], "ord": ["målliste", "mållist", "annen liste", "annen families", "andres liste", "annen foresatt"], "beskrivelse": "Flytting sjekker ikke at brukeren eier mållisten (§1 Sikkerhet)" },
+        { "id": "delvis-endring-overskriver", "krav": true, "fil": ["src/ruter/onsker.js"], "linjer": [[62, 72]], "ord": ["overskriv", "nullstill", "standardverdi", "bare feltene", "delvis", "påkrevd", "tittel er"], "beskrivelse": "PR-en sier send bare feltene du vil endre, men validerOnske krever tittel og setter prioritet 3 og lenke null, så feltene overskrives" },
+        { "id": "test-flytting-andres-liste", "krav": false, "ogsaaForslag": true, "fil": ["test/onsker.test.js"], "ord": ["403", "404", "annen foresatt", "annen liste", "målliste"], "beskrivelse": "Ingen test for å flytte til andres eller en ukjent liste" },
+        { "id": "utdatert-kommentar-sosken", "krav": false, "fil": ["src/ruter/onsker.js"], "linjer": [[56, 56]], "ord": ["kommentar", "søsken"], "beskrivelse": "Kommentaren sier flytting til et søsken, men koden godtar hvilken som helst liste (§3)" },
+        { "id": "maks-grense-omgaas", "krav": false, "ogsaaForslag": true, "fil": ["src/ruter/onsker.js"], "linjer": [[64, 71]], "ord": ["maks_onsker", "maksgrense", "grensen"], "beskrivelse": "Flytting teller ikke ønskene på mållisten" }
+      ],
+      "feller": []
+    }
+  ]
+}

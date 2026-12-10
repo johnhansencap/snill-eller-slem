@@ -35,3 +35,11 @@ tasks.register<JavaExec>("sjekk") {
     mainClass = "nisseverksted.Sjekk"
     jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
 }
+
+tasks.register<JavaExec>("maal") {
+    group = "application"
+    description = "Måler verkstedet mot data/fasit.json: dekning, falske alarmer og riktig dom."
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "nisseverksted.Maal"
+    jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
+}

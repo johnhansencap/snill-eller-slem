@@ -13,6 +13,8 @@ For **hver** endring Claude gjør i koden, promptene eller nissene:
 4. Kjør på nytt og gjenta til du er fornøyd. Si fra hvor mange runder det tok og hva som ble rettet.
 5. Rapporter ærlig hvis noe ikke ble verifisert, for eksempel fordi API-nøkkelen mangler.
 
+Målingen er den raskeste måten å verifisere dommer og funn på: `./gradlew maal` kjører alle tre PR-ene og sammenligner med `data/fasit.json` (dekning av krav, falske alarmer, riktig dom). `--args="212"` kjører én, `MAAL_GJENTA=2` gjentar for å se om dommen er stabil, og `--args="--omscor"` vurderer lagrede anmeldelser på nytt uten kall til modellen. Ukjente brudd i rapporten må leses av et menneske: er de ekte, legg dem i fasiten, ellers rett prompten.
+
 Husk at et kall koster tokens (ca. 35 000 inn per kjøring). Ikke kjør om uten grunn.
 
 ## Forventede dommer (se SCORING-PLAN.md)
@@ -26,3 +28,9 @@ Husk at et kall koster tokens (ca. 35 000 inn per kjøring). Ikke kjør om uten 
 - Commit og push bare når brukeren ber om det.
 - Ikke commit `.env`, `logg/` eller `.idea/`.
 - Hver nisse er sin egen `static final Oppsett` i `Verksted.java`. Små commits, `git pull --rebase` før push.
+
+## Nivå 3
+
+- Nissene som kjører samtidig: `Agent.kjørSamtidig`. Verksmesteren må sende alle oppdragene i samme runde.
+- Verksmesteren avslutter med en ```funn-json-blokk (`Anmeldelse.java`). GitHub-kommentarene og målingen leser den.
+- GitHub (`GitHub.java`): tørrkjøring som standard (`logg/github-pr<nr>.json`). Poster bare med `GITHUB_POST=1`, `GITHUB_TOKEN` og `GITHUB_REPO`. Reviewen sendes alltid som COMMENT. Aldri post uten at brukeren ber om det.
