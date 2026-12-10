@@ -1,9 +1,11 @@
 // Setter sammen Ønskelisten: ruterne, innloggingen og den felles feilhåndtereren.
 import express from 'express';
 import { konfig } from './konfig.js';
-import { krevInnlogget } from './tilgang.js';
+import { krevInnlogget, krevRolle } from './tilgang.js';
 import { barnRuter } from './ruter/barn.js';
 import { onskeRuter } from './ruter/onsker.js';
+import { delingRuter } from './ruter/deling.js';
+import { eksportRuter } from './ruter/eksport.js';
 
 export const app = express();
 app.use(express.json({ limit: '100kb' }));
@@ -12,6 +14,8 @@ app.get('/helse', (req, res) => res.json({ ok: true }));
 
 app.use('/barn', krevInnlogget, barnRuter);
 app.use('/onsker', krevInnlogget, onskeRuter);
+app.use('/deling', delingRuter);
+app.use('/eksport', krevInnlogget, krevRolle('verksmester'), eksportRuter);
 
 // Felles feilhåndterer. Rutene sender feil hit med next(e).
 // Forventede feil har status under 500 og en melding skrevet for brukeren.
