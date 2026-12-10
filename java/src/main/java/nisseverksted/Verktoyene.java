@@ -3,6 +3,7 @@ package nisseverksted;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -219,6 +220,20 @@ final class Verktoyene {
         return String.join("; ", liste.stream().map(Seksjon::tittel).toList());
     }
 
+    // Flere treff enn dette gir bare støy i konteksten til nissen.
+    private static final int MAKS_TREFF = 50;
+
+    static List<String> listFiler() {
+        try (var strøm = Files.walk(REPO)) {
+            return strøm.filter(p -> Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS))
+                    .map(p -> REPO.relativize(p).toString().replace('\\', '/'))
+                    .sorted()
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     static final Verktoy lesFil = new Verktoy(
             "les_fil",
             "Leser en hel fil fra kodeprosjektet slik den var før pull requesten, med linjenummer foran hver linje. "
@@ -232,12 +247,21 @@ final class Verktoyene {
               },
               "required": ["fil"]
             }""",
-            // TODO: Les filen fra data/repo/ (REPO over) og returner den med linjenummer
-            // foran hver linje, på samme form som les_diff («  12 | kode»). Stien kommer
-            // fra modellen, så sørg for at den ikke kan peke ut av data/repo/ (../ eller
-            // absolutt sti). Finnes ikke filen, kast en IllegalArgumentException som
-            // lister filene som finnes.
-            null);
+            inn -> {
+                String fil = inn.tekst("fil");
+                String søk = fil == null ? "" : fil.strip().replace('\\', '/').replaceFirst("^\\./", "");
+                List<String> alle = listFiler();
+                // Slås opp i listen over faktiske filer, så ../ og absolutte stier aldri treffer noe.
+                if (!alle.contains(søk)) {
+                    throw new IllegalArgumentException("Fant ikke «" + fil + "». Filene er: " + String.join(", ", alle));
+                }
+                List<String> linjer = Files.readAllLines(REPO.resolve(søk));
+                StringBuilder ut = new StringBuilder();
+                for (int i = 0; i < linjer.size(); i++) {
+                    ut.append(String.format("%4d | %s\n", i + 1, linjer.get(i)));
+                }
+                return ut.toString().stripTrailing();
+            });
 
     static final Verktoy finnBruk = new Verktoy(
             "finn_bruk",
@@ -251,8 +275,25 @@ final class Verktoyene {
               },
               "required": ["navn"]
             }""",
-            // TODO: Gå gjennom alle filene under data/repo/ (også undermapper) og returner
-            // hver linje som inneholder navn, som Json.obj("fil", ..., "linje", ..., "tekst", ...),
-            // der fil er stien relativt til data/repo/. Ingen treff er et svar, ikke en feil.
-            null);
+            inn -> {
+                String navn = inn.tekst("navn");
+                if (navn == null || navn.isEmpty()) throw new IllegalArgumentException("Mangler navn å søke etter.");
+                List<Object> treff = new ArrayList<>();
+                int totalt = 0;
+                for (String fil : listFiler()) {
+                    List<String> linjer = Files.readAllLines(REPO.resolve(fil));
+                    for (int i = 0; i < linjer.size(); i++) {
+                        if (linjer.get(i).contains(navn)) {
+                            totalt++;
+                            if (treff.size() < MAKS_TREFF) {
+                                treff.add(Json.obj("fil", fil, "linje", i + 1, "tekst", linjer.get(i).strip()));
+                            }
+                        }
+                    }
+                }
+                if (totalt > MAKS_TREFF) {
+                    treff.add(Json.obj("merknad", "Viser " + MAKS_TREFF + " av " + totalt + " treff. Søk etter noe mer presist."));
+                }
+                return treff; // tom liste er et svar, ikke en feil
+            });
 }
