@@ -21,6 +21,10 @@ before(() => {
     1, 10, 'Testbarn', '2018-12-24', 'Testveien 1', '0001',
   ]);
   utfor('INSERT INTO lister (id, barn_id, ar) VALUES (?, ?, ?)', [1, 1, 2026]);
+  utfor('INSERT INTO barn (id, foresatt_id, fornavn, fodselsdato, adresse, postnummer) VALUES (?, ?, ?, ?, ?, ?)', [
+    2, 10, 'Lillesøster', '2021-06-15', 'Testveien 1', '0001',
+  ]);
+  utfor('INSERT INTO lister (id, barn_id, ar) VALUES (?, ?, ?)', [2, 2, 2026]);
   server = app.listen(0);
   base = `http://localhost:${server.address().port}`;
 });
@@ -51,4 +55,26 @@ test('andre foresatte får ikke se listen', async () => {
 test('uten innlogging gir 401', async () => {
   const svar = await kall('GET', '/onsker/lister/1');
   assert.equal(svar.status, 401);
+});
+
+test('foresatt kan endre et ønske', async () => {
+  const nytt = await kall('POST', '/onsker/lister/1', FORESATT, { tittel: 'Sparkesykkel', prioritet: 2 });
+  const { id } = await nytt.json();
+  const svar = await kall('PATCH', `/onsker/${id}`, FORESATT, {
+    tittel: 'Sparkesykkel, blå',
+    prioritet: 2,
+    lenke: 'https://butikk.example/sparkesykkel',
+  });
+  assert.equal(svar.status, 200);
+});
+
+test('foresatt kan flytte ønsket til listen til et søsken', async () => {
+  const svar = await kall('PATCH', '/onsker/1', FORESATT, { tittel: 'Akebrett', prioritet: 1, listeId: 2 });
+  assert.equal(svar.status, 200);
+  assert.equal((await svar.json()).listeId, 2);
+});
+
+test('andre foresatte kan ikke endre ønsket', async () => {
+  const svar = await kall('PATCH', '/onsker/1', ANNEN_FORESATT, { tittel: 'Kull' });
+  assert.equal(svar.status, 403);
 });
