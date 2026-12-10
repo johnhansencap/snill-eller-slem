@@ -16,6 +16,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -177,29 +180,55 @@ public final class Agent {
                 default -> {}
             }
 
-            // Modellen kan be om flere verktøy samtidig. De kjøres ett og ett, og alle
-            // resultatene må tilbake i én og samme melding.
-            List<ContentBlockParam> resultater = new ArrayList<>();
-            for (ContentBlock blokk : svar.content()) {
-                ToolUseBlock kall = blokk.toolUse().orElse(null);
-                if (kall == null) continue;
-                @SuppressWarnings("unchecked")
-                Map<String, Object> input = kall._input().convert(Map.class);
-                logg.skriv(oransje("→ " + kall.name()) + grå(" " + kort(Json.kompakt(input), 200)));
-                DYBDE.set(nivå);
-                FORELDER.set(navn);
-                try {
-                    resultater.add(kjørVerktøy(etterNavn, kall, input, logg, navn));
-                } finally {
-                    DYBDE.set(nivå - 1);
-                    FORELDER.set(forelder);
-                }
-            }
+            // Modellen kan be om flere verktøy i samme runde. Dem kjører vi samtidig, så
+            // tre nisser bruker like lang tid som den tregeste. Alle resultatene må uansett
+            // tilbake i én og samme melding, i samme rekkefølge som kallene.
+            List<ToolUseBlock> kall = svar.content().stream().flatMap(blokk -> blokk.toolUse().stream()).toList();
+            List<ContentBlockParam> resultater = kjørSamtidig(kall, etterNavn, logg, navn, nivå, forelder);
             messages.add(MessageParam.ofUserOfContentBlockParams(resultater));
         }
 
         logg.skriv("✖ Stoppet etter " + MAX_ITERASJONER + " runder (MAX_ITERASJONER).", Agent::oransje);
         return new Svar(sisteTekst, "max_iterasjoner", MAX_ITERASJONER);
+    }
+
+    private static List<ContentBlockParam> kjørSamtidig(List<ToolUseBlock> kall, Map<String, Verktoy> etterNavn, Logg logg, String navn, int nivå, String forelder) {
+        if (kall.size() <= 1) {
+            return kall.stream().map(k -> kjørEtt(k, etterNavn, logg, navn, nivå, forelder)).toList();
+        }
+        // En ny tråd per kall. Dybde og forelder settes inni tråden, så loggen får riktig innrykk.
+        try (var utfører = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Future<ContentBlockParam>> futures = new ArrayList<>();
+            for (ToolUseBlock k : kall) futures.add(utfører.submit(() -> kjørEtt(k, etterNavn, logg, navn, nivå, forelder)));
+            List<ContentBlockParam> resultater = new ArrayList<>();
+            for (int i = 0; i < futures.size(); i++) {
+                try {
+                    resultater.add(futures.get(i).get());
+                } catch (ExecutionException e) {
+                    // kjørVerktøy fanger det meste. Kommer noe likevel hit, får modellen feilen tilbake.
+                    Throwable årsak = e.getCause() != null ? e.getCause() : e;
+                    resultater.add(feil(kall.get(i), årsak.getMessage() != null ? årsak.getMessage() : årsak.toString(), logg));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Avbrutt mens nissene jobbet", e);
+                }
+            }
+            return resultater;
+        }
+    }
+
+    private static ContentBlockParam kjørEtt(ToolUseBlock kall, Map<String, Verktoy> etterNavn, Logg logg, String navn, int nivå, String forelder) {
+        @SuppressWarnings("unchecked")
+        Map<String, Object> input = kall._input().convert(Map.class);
+        logg.skriv(oransje("→ " + kall.name()) + grå(" " + kort(Json.kompakt(input), 200)));
+        DYBDE.set(nivå);
+        FORELDER.set(navn);
+        try {
+            return kjørVerktøy(etterNavn, kall, input, logg, navn);
+        } finally {
+            DYBDE.set(nivå - 1);
+            FORELDER.set(forelder);
+        }
     }
 
     // agent er den som kaller verktøyet. Er verktøyet en nisse, blir det et oppdrag
