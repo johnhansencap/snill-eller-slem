@@ -1,5 +1,6 @@
 node_modules/
 .env
+.png
 .DS_Store
 __pycache__/
 .venv/
@@ -13,3 +14,4 @@ bin/
 .settings/
 .factorypath
 logg/
+image (3).png
