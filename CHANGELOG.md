@@ -1,5 +1,9 @@
 # Endringer
 
+## Neste
+
+- Gamle ønskelister ryddes bort etter §9 Oppbevaring (`src/jobber/rydd-gamle-lister.js`)
+
 ## 1.4.0 (2026-10-29)
 
 - Sortering av ønskene (`?rekkefolge=standard|nyeste|tittel`)

@@ -44,3 +44,8 @@ export function hentEn(sql, parametere = []) {
 export function utfor(sql, parametere = []) {
   return db.prepare(sql).run(...parametere);
 }
+
+// Kjører fn i én transaksjon: enten skjer alt, eller ingenting.
+export function transaksjon(fn) {
+  return db.transaction(fn)();
+}
