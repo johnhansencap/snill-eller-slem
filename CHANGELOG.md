@@ -1,5 +1,9 @@
 # Endringer
 
+## Neste
+
+- Foresatte kan endre og flytte ønsker (`PATCH /onsker/:onskeId`)
+
 ## 1.4.0 (2026-10-29)
 
 - Sortering av ønskene (`?rekkefolge=standard|nyeste|tittel`)

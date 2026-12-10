@@ -53,6 +53,28 @@ onskeRuter.post('/lister/:listeId', (req, res, next) => {
   }
 });
 
+// Foresatte kan rette et ønske, eller flytte det til ønskelisten til et søsken.
+onskeRuter.patch('/:onskeId', (req, res, next) => {
+  try {
+    const onske = hentEn('SELECT * FROM onsker WHERE id = ?', [validerId(req.params.onskeId)]);
+    if (!onske) throw lagFeil(404, 'Fant ikke ønsket');
+    hentListe(req.bruker, onske.liste_id);
+    if (onske.levert) throw lagFeil(409, 'Ønsket er levert og kan ikke endres');
+    const endring = validerOnske(req.body);
+    const listeId = req.body.listeId === undefined ? onske.liste_id : validerId(req.body.listeId);
+    utfor('UPDATE onsker SET tittel = ?, lenke = ?, prioritet = ?, liste_id = ? WHERE id = ?', [
+      endring.tittel,
+      endring.lenke,
+      endring.prioritet,
+      listeId,
+      onske.id,
+    ]);
+    res.json({ id: onske.id, listeId });
+  } catch (e) {
+    next(e);
+  }
+});
+
 onskeRuter.patch('/:onskeId/levert', (req, res, next) => {
   try {
     if (req.bruker.rolle !== 'verksmester') throw lagFeil(403, 'Bare verksmesteren kan merke ønsker som levert');
