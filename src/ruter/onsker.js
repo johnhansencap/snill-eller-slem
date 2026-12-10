@@ -6,7 +6,7 @@ import { sjekkEier } from '../tilgang.js';
 import { lagFeil, validerId, validerOnske } from '../validering.js';
 
 // Et barn kan ha maks 10 ønsker. Verkstedet rekker ikke mer på én jul.
-const MAKS_ONSKER = 10;
+const MAKS_ONSKER = 25;
 
 export const onskeRuter = Router();
 
@@ -29,8 +29,13 @@ const SORTERING = {
 onskeRuter.get('/lister/:listeId', (req, res, next) => {
   try {
     const liste = hentListe(req.bruker, req.params.listeId);
-    const rekkefolge = SORTERING[req.query.rekkefolge] ?? SORTERING.standard;
-    const onsker = hentAlle(`SELECT * FROM onsker WHERE liste_id = ? ORDER BY ${rekkefolge}`, [liste.id]);
+    const bareApne = req.query.apne === '1';
+    const sql =
+      'SELECT * FROM onsker WHERE liste_id = ? ' +
+      (bareApne ? 'AND levert = 0 ' : '') +
+      'ORDER BY ' +
+      (SORTERING[req.query.rekkefolge] ?? SORTERING.standard);
+    const onsker = hentAlle(sql, [liste.id]);
     res.json({ liste, onsker });
   } catch (e) {
     next(e);
@@ -71,6 +76,23 @@ onskeRuter.delete('/:onskeId', (req, res, next) => {
     hentListe(req.bruker, onske.liste_id);
     utfor('DELETE FROM onsker WHERE id = ?', [onske.id]);
     res.status(204).end();
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Søk i alle ønsker, så verkstedet ser hvor mange som ønsker seg det samme.
+onskeRuter.get('/sok', (req, res, next) => {
+  try {
+    if (req.bruker.rolle !== 'verksmester') throw lagFeil(403, 'Bare verksmesteren kan søke i alle ønsker');
+    const sok = String(req.query.q ?? '').trim();
+    if (sok.length < 2) throw lagFeil(400, 'Søket må ha minst to tegn');
+    const treff = hentAlle(
+      "SELECT tittel, COUNT(*) AS antall FROM onsker WHERE tittel LIKE '%" +
+        sok +
+        "%' GROUP BY tittel ORDER BY antall DESC LIMIT 50",
+    );
+    res.json({ sok, treff });
   } catch (e) {
     next(e);
   }

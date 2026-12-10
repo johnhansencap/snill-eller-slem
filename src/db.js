@@ -31,6 +31,12 @@ db.exec(`
     levert INTEGER NOT NULL DEFAULT 0,
     opprettet TEXT NOT NULL DEFAULT (datetime('now'))
   );
+  CREATE TABLE IF NOT EXISTS delinger (
+    token TEXT PRIMARY KEY,
+    liste_id INTEGER NOT NULL REFERENCES lister(id),
+    utloper TEXT NOT NULL,
+    opprettet_av INTEGER NOT NULL
+  );
 `);
 
 export function hentAlle(sql, parametere = []) {
