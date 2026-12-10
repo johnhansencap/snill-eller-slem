@@ -9,8 +9,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -118,6 +121,22 @@ final class Verktoyene {
 
     private static String vis(String merke, String nr, String resten) {
         return merke + nr + " |" + (resten.isEmpty() ? "" : " " + resten);
+    }
+
+    private static final Pattern DIFFLINJE = Pattern.compile("^[+ ]\\s*(\\d+) \\|");
+
+    /** Linjene etter endringen som står i diffen, per fil. Bare dem kan få en kommentar på GitHub. */
+    static Map<String, Set<Integer>> diffLinjer(String nr) {
+        Map<String, Set<Integer>> ut = new LinkedHashMap<>();
+        for (DiffFil f : lesDiffen(nr)) {
+            Set<Integer> linjer = new TreeSet<>();
+            for (String l : f.linjer) {
+                Matcher m = DIFFLINJE.matcher(l);
+                if (m.find()) linjer.add(Integer.parseInt(m.group(1)));
+            }
+            ut.put(f.fil, linjer);
+        }
+        return ut;
     }
 
     // Godtar hele stien (src/ruter/onsker.js) eller slutten av den (onsker.js).
